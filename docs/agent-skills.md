@@ -1,6 +1,6 @@
 # Agent Skills
 
-Agent Skills provide specialized guidance for AI coding agents using the shared [Agent Skills Specification](https://agentskills.io/specification). The repository includes 186 local skills across 53 plugins, with support for seven coding tools. See the [capability matrix](./harnesses.md) for discovery and installation differences.
+Agent Skills provide specialized guidance for AI coding agents using the shared [Agent Skills Specification](https://agentskills.io/specification). The repository includes 186 local skills across 52 plugins, with support for seven coding tools. See the [capability matrix](./harnesses.md) for discovery and installation differences.
 
 Install a skill on its own into a tool supported by the Agent Skills installers:
 
@@ -285,12 +285,13 @@ Skills provide domain guidance that coding agents can load when relevant. Each s
 | **connectivity-triage**        | Diagnose active macOS connectivity failures and localize the likely fault domain |
 | **on-call-handoff-patterns**   | Design on-call handoffs with context preservation and alert routing   |
 
-### Quantitative Trading (2 skills)
+### Quantitative Trading (3 skills)
 
 | Skill                        | Description                                                             |
 | ---------------------------- | ----------------------------------------------------------------------- |
 | **backtesting-frameworks**   | Build backtesting systems with realistic slippage and transaction costs |
 | **risk-metrics-calculation** | Calculate VaR, Sharpe ratio, and drawdown metrics for portfolios        |
+| **forecast-audit**           | Audit matched forecast backtests when changing the history window changes which origins get scored |
 
 ### Systems Programming (3 skills)
 
@@ -427,12 +428,6 @@ Skills provide domain guidance that coding agents can load when relevant. Each s
 | **spark-environment-setup**  | Set up ML training/inference environments on NVIDIA DGX Spark (GB10, aarch64, CUDA 13)  |
 | **spark-training-gotchas**   | Preflight and diagnose the ten known failure modes for ML training on DGX Spark         |
 | **spark-memory-thermal-ops** | Manage unified memory and thermals during long-running ML jobs on GB10                  |
-
-### Brand Landingpage (1 skill)
-
-| Skill | Description |
-| --- | --- |
-| **brand-landingpage** | Turn a brand interview into a landing page |
 
 ### File Conversion (1 skill)
 
