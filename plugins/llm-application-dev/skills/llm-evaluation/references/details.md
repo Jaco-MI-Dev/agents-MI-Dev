@@ -144,16 +144,19 @@ Provide ratings in JSON format:
 }}"""
 
     message = client.messages.create(
-        model="claude-sonnet-5",
-        max_tokens=500,
+        model="claude-sonnet-5-6",
+        max_tokens=4000,  # includes thinking
         system=system,
         messages=[{"role": "user", "content": prompt}]
     )
 
-    return QualityRating(**json.loads(message.content[0].text))
+    text = next((block.text for block in message.content if block.type == "text"), "")
+    return QualityRating(**json.loads(text))
 ```
 
 ### Pairwise Comparison
+
+LLM judges can favor a response because of its position in the prompt. Ask in both orders and count a win only when both agree ([Zheng et al., 2023, section 3.4](https://arxiv.org/abs/2306.05685)).
 
 ```python
 from pydantic import BaseModel, Field
@@ -164,12 +167,12 @@ class ComparisonResult(BaseModel):
     reasoning: str
     confidence: int = Field(ge=1, le=10)
 
-async def compare_responses(
+async def judge_once(
     question: str,
     response_a: str,
     response_b: str
 ) -> ComparisonResult:
-    """Compare two responses using LLM judge."""
+    """Ask the judge once. An unreadable reply raises an error; it is not a tie."""
     client = Anthropic()
 
     prompt = f"""Compare these two responses and determine which is better.
@@ -190,12 +193,38 @@ Answer with JSON:
 }}"""
 
     message = client.messages.create(
-        model="claude-sonnet-5",
-        max_tokens=500,
+        model="claude-sonnet-5-6",
+        max_tokens=4000,  # includes thinking
         messages=[{"role": "user", "content": prompt}]
     )
 
-    return ComparisonResult(**json.loads(message.content[0].text))
+    text = next((block.text for block in message.content if block.type == "text"), "")
+    return ComparisonResult(**json.loads(text))
+
+async def compare_responses(
+    question: str,
+    response_a: str,
+    response_b: str
+) -> ComparisonResult:
+    """Compare two responses in both orders. A win needs both verdicts to agree."""
+    first = await judge_once(question, response_a, response_b)
+    second = await judge_once(question, response_b, response_a)
+
+    # The second call swapped the responses, so swap its label back
+    second_winner = {"A": "B", "B": "A", "tie": "tie"}[second.winner]
+
+    if first.winner != second_winner:
+        return ComparisonResult(
+            winner="tie",
+            reasoning=f"Verdict changed with the order: {first.winner}, then {second_winner}",
+            confidence=1
+        )
+
+    return ComparisonResult(
+        winner=first.winner,
+        reasoning=first.reasoning,
+        confidence=min(first.confidence, second.confidence)
+    )
 ```
 
 ### Reference-Based Evaluation
@@ -236,12 +265,13 @@ Respond in JSON:
 }}"""
 
     message = client.messages.create(
-        model="claude-sonnet-5",
-        max_tokens=500,
+        model="claude-sonnet-5-6",
+        max_tokens=4000,  # includes thinking
         messages=[{"role": "user", "content": prompt}]
     )
 
-    return ReferenceEvaluation(**json.loads(message.content[0].text))
+    text = next((block.text for block in message.content if block.type == "text"), "")
+    return ReferenceEvaluation(**json.loads(text))
 ```
 
 ## Human Evaluation Frameworks
@@ -494,7 +524,7 @@ experiment_results = await evaluate(
     data=dataset.name,
     evaluators=evaluators,
     experiment_prefix="v1.0.0",
-    metadata={"model": "claude-sonnet-5", "version": "1.0.0"}
+    metadata={"model": "claude-sonnet-5-6", "version": "1.0.0"}
 )
 
 print(f"Mean score: {experiment_results.aggregate_metrics['qa']['mean']}")
